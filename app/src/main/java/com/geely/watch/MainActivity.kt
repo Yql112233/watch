@@ -1,6 +1,7 @@
 package com.geely.watch
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
 import android.text.InputType
@@ -205,6 +206,21 @@ class MainActivity : Activity() {
                 .filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
             vehicleContent.addView(label(name, 14f, white), params())
             if (detail.isNotBlank()) vehicleContent.addView(label(detail, 10f, Color.LTGRAY), params())
+            vehicleContent.addView(actionButton("编辑") { showAddVehicleInfoForm(i) }, params())
+            vehicleContent.addView(actionButton("删除") {
+                AlertDialog.Builder(this)
+                    .setTitle("删除车辆信息")
+                    .setMessage("确定删除「$name」吗？")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除") { _, _ ->
+                        val updated = readLocalVehicleInfo()
+                        if (i in 0 until updated.length()) updated.remove(i)
+                        getSharedPreferences("local_vehicle_info", MODE_PRIVATE).edit()
+                            .putString("vehicles", updated.toString()).apply()
+                        showVehicleManagementMenu()
+                        showMessage("车辆信息已删除")
+                    }.show()
+            }, params())
         }
         vehicleContent.addView(actionButton("返回车辆主页") { showVehicleHome() }, params())
     }
