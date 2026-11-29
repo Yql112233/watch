@@ -135,11 +135,11 @@ class BluetoothKeyExperimentView(
 
     private fun hasScanPermission(): Boolean =
         Build.VERSION.SDK_INT < 31 ||
-            activity.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+            activity.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&\n            activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun startScan() {
         if (Build.VERSION.SDK_INT >= 31 && !hasScanPermission()) {
-            activity.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_SCAN), REQUEST_SCAN)
+            activity.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT), REQUEST_SCAN)
             status.text = "请允许附近设备权限后再次开始扫描"
             return
         }
