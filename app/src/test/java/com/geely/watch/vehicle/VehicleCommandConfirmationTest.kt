@@ -1,14 +1,13 @@
 package com.geely.watch.vehicle
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VehicleCommandConfirmationTest {
     @Test
-    fun onlyReadOnlyStatusQuerySkipsConfirmation() {
+    fun everyVehicleActionRequiresConfirmation() {
         VehicleCommand.values().forEach { command ->
             assertEquals(
                 "Unexpected confirmation policy for $command",
