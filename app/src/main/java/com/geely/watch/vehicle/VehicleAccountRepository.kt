@@ -19,6 +19,7 @@ data class AccountVehicle(
     val verifiedCommands: Set<VehicleCommand> = emptySet()
 ) {
     fun toProfile(): VehicleProfile = VehicleProfile(
+        vehicleId = vehicleId,
         displayName = displayName,
         seriesCode = seriesCode,
         verifiedCommands = verifiedCommands
