@@ -141,7 +141,7 @@ class MainActivity : Activity() {
                     status.text = "认证成功，Token 已加密保存"
                     showMessage("登录成功")
                 } catch (_: Exception) {
-                    tokenStore.clear()
+                    runCatching { tokenStore.clear() }
                     status.text = "Token 安全保存失败"
                     showMessage("安全保存失败，请重新登录")
                 }
