@@ -284,26 +284,14 @@ class MainActivity : Activity() {
     }
 
     private fun renderSelectedVehicle(vehicle: AccountVehicle) {
-        vehicleContent.removeAllViews()
-        vehicleContent.addView(label(vehicle.displayName, 17f, white), params())
-        vehicle.maskedVin?.takeIf { it.isNotBlank() }?.let {
-            vehicleContent.addView(label("车架号：$it", 10f, Color.LTGRAY), params())
-        }
-        vehicleContent.addView(label("车型代码：${vehicle.seriesCode ?: "账号未提供"}", 10f, Color.LTGRAY), params())
-        addVehicleCommand(vehicle, "车辆状态", VehicleCommand.QUERY_STATUS)
-        addVehicleCommand(vehicle, "锁车", VehicleCommand.LOCK)
-        addVehicleCommand(vehicle, "解锁", VehicleCommand.UNLOCK)
-        addVehicleCommand(vehicle, "远程启动", VehicleCommand.REMOTE_START)
-        addVehicleCommand(vehicle, "空调开启", VehicleCommand.AIR_CONDITIONING_ON)
-        addVehicleCommand(vehicle, "空调关闭", VehicleCommand.AIR_CONDITIONING_OFF)
-        addVehicleCommand(vehicle, "座椅加热开启", VehicleCommand.SEAT_HEATING_ON)
-        addVehicleCommand(vehicle, "座椅加热关闭", VehicleCommand.SEAT_HEATING_OFF)
-        addVehicleCommand(vehicle, "寻车", VehicleCommand.FIND_VEHICLE)
-        addVehicleCommand(vehicle, "打开后备箱", VehicleCommand.TRUNK_OPEN)
-        addVehicleCommand(vehicle, "关窗", VehicleCommand.WINDOWS_CLOSE)
-        addVehicleCommand(vehicle, "车窗透气", VehicleCommand.WINDOWS_VENT)
-        addVehicleCommand(vehicle, "开窗", VehicleCommand.WINDOWS_OPEN)
-        vehicleContent.addView(actionButton("返回车辆列表") { loadAccountVehicles() }, params())
+        setContentView(
+            com.geely.watch.vehicle.VehicleCockpitView(
+                context = this,
+                vehicle = vehicle,
+                onCommand = { command -> runVehicleCommand(vehicle, command) },
+                onBack = { showVehicleHome() }
+            )
+        )
     }
 
     private fun addVehicleCommand(vehicle: AccountVehicle, title: String, command: VehicleCommand) {
