@@ -13,10 +13,16 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import com.geely.watch.auth.AuthRepository
+import com.geely.watch.auth.AuthResult
+import com.geely.watch.auth.UnavailableAuthRepository
+import com.geely.watch.security.TokenStore
 
 class MainActivity : Activity() {
     private val bg = Color.rgb(12, 18, 28)
     private val white = Color.WHITE
+    private val authRepository: AuthRepository by lazy { UnavailableAuthRepository() }
+    private val tokenStore: TokenStore by lazy { TokenStore(applicationContext) }
     private lateinit var content: LinearLayout
     private lateinit var account: EditText
     private lateinit var password: EditText
@@ -64,42 +70,94 @@ class MainActivity : Activity() {
         content.addView(code, params())
 
         content.addView(actionButton("发送验证码") {
-            Toast.makeText(this, "验证码服务尚未接入，未发送请求。", Toast.LENGTH_LONG).show()
+            val user = account.text.toString().trim()
+            if (user.isBlank()) {
+                showMessage("请输入手机号或吉利账号")
+            } else {
+                handleAuthResult(authRepository.requestSmsCode(user))
+            }
         }, params())
 
         content.addView(actionButton("登录吉利账号") {
             val user = account.text.toString().trim()
             if (user.isBlank()) {
-                Toast.makeText(this, "请输入手机号或吉利账号", Toast.LENGTH_SHORT).show()
+                showMessage("请输入手机号或吉利账号")
             } else if (smsMode && code.text.isNullOrBlank()) {
-                Toast.makeText(this, "请输入短信验证码", Toast.LENGTH_SHORT).show()
+                showMessage("请输入短信验证码")
             } else if (!smsMode && password.text.isNullOrBlank()) {
-                Toast.makeText(this, "请输入密码", Toast.LENGTH_SHORT).show()
+                showMessage("请输入密码")
+            } else if (smsMode) {
+                val secret = code.text.toString().toCharArray()
+                try {
+                    handleAuthResult(authRepository.loginWithSmsCode(user, secret))
+                } finally {
+                    secret.fill('\\u0000')
+                    code.text.clear()
+                }
             } else {
-                Toast.makeText(this,
-                    "吉利认证接口尚未接通，未发送账号、密码或验证码。", Toast.LENGTH_LONG).show()
+                val secret = password.text.toString().toCharArray()
+                try {
+                    handleAuthResult(authRepository.loginWithPassword(user, secret))
+                } finally {
+                    secret.fill('\\u0000')
+                    password.text.clear()
+                }
             }
         }, params())
 
         status = label("", 11f, Color.LTGRAY)
         content.addView(status, params())
 
-        val safety = label(
-            "开发测试界面：真实认证尚未接通。请勿输入真实密码或验证码。",
+        content.addView(label(
+            "认证接口尚未配置。当前不会发送账号信息；请勿输入真实密码或验证码。",
             10f, Color.LTGRAY
-        )
-        content.addView(safety, params())
+        ), params())
 
         root.addView(ScrollView(this).apply { addView(content) }, match())
         setContentView(root)
         refreshMode()
     }
 
+    private fun handleAuthResult(result: AuthResult) {
+        when (result) {
+            AuthResult.NotConfigured -> {
+                status.text = "认证服务未配置：未发送任何网络请求"
+                showMessage("吉利认证接口尚未接入")
+            }
+            AuthResult.SmsCodeSent -> {
+                status.text = "验证码请求已由认证服务确认"
+                showMessage("验证码请求已提交")
+            }
+            is AuthResult.Rejected -> {
+                status.text = result.message
+                showMessage(result.message)
+            }
+            is AuthResult.Authenticated -> {
+                try {
+                    tokenStore.save(
+                        result.tokens.accessToken,
+                        result.tokens.refreshToken
+                    )
+                    status.text = "认证成功，Token 已加密保存"
+                    showMessage("登录成功")
+                } catch (_: Exception) {
+                    tokenStore.clear()
+                    status.text = "Token 安全保存失败"
+                    showMessage("安全保存失败，请重新登录")
+                }
+            }
+        }
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
     private fun refreshMode() {
         password.visibility = if (smsMode) android.view.View.GONE else android.view.View.VISIBLE
         code.visibility = if (smsMode) android.view.View.VISIBLE else android.view.View.GONE
-        status.text = if (smsMode) "短信登录界面预览（发送/验证接口待接入）"
-            else "密码登录界面预览（认证接口待接入）"
+        status.text = if (smsMode) "短信登录模式"
+            else "账号密码登录模式"
     }
 
     private fun editField(hintText: String, type: Int) = EditText(this).apply {
