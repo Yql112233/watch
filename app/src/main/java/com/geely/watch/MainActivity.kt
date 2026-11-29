@@ -196,6 +196,8 @@ class MainActivity : Activity() {
         addVehicleCommand(vehicle, "锁车", VehicleCommand.LOCK)
         addVehicleCommand(vehicle, "解锁", VehicleCommand.UNLOCK)
         addVehicleCommand(vehicle, "远程启动", VehicleCommand.REMOTE_START)
+        addVehicleCommand(vehicle, "空调开启", VehicleCommand.AIR_CONDITIONING_ON)
+        addVehicleCommand(vehicle, "空调关闭", VehicleCommand.AIR_CONDITIONING_OFF)
         vehicleContent.addView(actionButton("返回车辆列表") { loadAccountVehicles() }, params())
     }
 
