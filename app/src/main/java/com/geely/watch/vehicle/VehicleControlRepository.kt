@@ -32,15 +32,6 @@ data class VehicleProfile(
         command in verifiedCommands
 }
 
-/** Known target vehicle. API series code and command capabilities remain unverified. */
-object VehicleProfiles {
-    val XINGYUE_L_2025_DONGFANGYAO_WANGYUE = VehicleProfile(
-        displayName = "2025款星越L 东方曜 2.0TD 自动四驱望月版",
-        seriesCode = null,
-        verifiedCommands = emptySet()
-    )
-}
-
 data class VehicleSnapshot(
     val online: Boolean? = null,
     val locked: Boolean? = null,
