@@ -20,8 +20,6 @@ import org.json.JSONObject
 import com.geely.watch.auth.AuthRepository
 import com.geely.watch.auth.AuthResult
 import com.geely.watch.auth.UnavailableAuthRepository
-import com.geely.watch.network.GeelyApiCandidates
-import com.geely.watch.network.SecureHttpTransport
 import com.geely.watch.security.TokenStore
 import com.geely.watch.vehicle.AccountVehicle
 import com.geely.watch.vehicle.AccountVehicleResult
@@ -108,34 +106,7 @@ class MainActivity : Activity() {
         }, params())
         status = label("", 11f, Color.LTGRAY)
         panel.addView(status, params())
-        panel.addView(actionButton("接口连通性测试（不发送账号密码）") {
-            status.text = "正在探测候选接口…"
-            mainScope.launch {
-                val report = withContext(Dispatchers.IO) {
-                    val transport = SecureHttpTransport(connectTimeoutMs = 5_000, readTimeoutMs = 5_000)
-                    GeelyApiCandidates.LOGIN_PATHS.map { path ->
-                        val result = runCatching {
-                            val response = transport.postJson(
-                                GeelyApiCandidates.DEFAULT_AUTH_HOST_CANDIDATE + path,
-                                emptyMap(),
-                                "{}"
-                            )
-                            "$path  → HTTP ${response.statusCode}"
-                        }.getOrElse { "$path  → ${it.javaClass.simpleName}" }
-                        result
-                    }
-                }
-                if (!isFinishing && !isDestroyed) {
-                    status.text = "探测完成：仅检查 HTTP 状态，不代表登录成功"
-                    AlertDialog.Builder(this@MainActivity)
-                        .setTitle("吉利登录接口探测")
-                        .setMessage(report.joinToString("\\n") + "\\n\\n说明：仅发送空 JSON，不发送账号、密码、验证码或 Token。HTTP 状态只表示路径响应情况，不证明接口契约正确。")
-                        .setPositiveButton("确定", null)
-                        .show()
-                }
-            }
-        }, params())
-        panel.addView(label("认证接口尚未配置。当前不会发送账号信息；请勿输入真实密码或验证码。", 10f, Color.LTGRAY), params())
+        panel.addView(label("当前版本尚未接入吉利官方认证服务。请勿输入真实密码或验证码；登录按钮不会发送账号信息。需要官方授权接口或 SDK 才能启用真实登录。", 10f, Color.LTGRAY), params())
         root.addView(ScrollView(this).apply { addView(panel) }, match())
         setContentView(root)
         refreshMode()
