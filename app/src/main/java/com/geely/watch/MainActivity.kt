@@ -27,6 +27,7 @@ import com.geely.watch.vehicle.UnavailableVehicleAccountRepository
 import com.geely.watch.vehicle.UnavailableVehicleControlRepository
 import com.geely.watch.vehicle.VehicleAccountRepository
 import com.geely.watch.vehicle.VehicleCommand
+import com.geely.watch.vehicle.VehicleCommandConfirmation
 import com.geely.watch.vehicle.VehicleControlRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
