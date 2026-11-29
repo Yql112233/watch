@@ -32,3 +32,7 @@ A verified, authorized mainland authentication and vehicle API contract is requi
 
 ## Build
 GitHub Actions -> Android CI -> latest successful run -> artifact `watch-debug-apk`.
+
+
+## Integration evidence
+See [docs/MAINLAND_AUTH_EVIDENCE.md](docs/MAINLAND_AUTH_EVIDENCE.md) for the confirmed PCAP observations, unverified static APK path candidates, and the exact evidence required before enabling mainland authentication or vehicle requests.
