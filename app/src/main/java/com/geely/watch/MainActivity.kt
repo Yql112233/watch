@@ -142,13 +142,14 @@ class MainActivity : Activity() {
         vehicleContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         panel.addView(vehicleContent, params())
         panel.addView(actionButton("车辆管理") { showVehicleManagementMenu() }, params())
+        panel.addView(actionButton("无感蓝牙钥匙（实验版）") { showBluetoothKeyExperiment() }, params())
         panel.addView(actionButton("退出登录") { runCatching { tokenStore.clear() }; showLogin() }, params())
         root.addView(ScrollView(this).apply { addView(panel) }, match())
         setContentView(root)
         loadAccountVehicles()
     }
 
-    private fun loadAccountVehicles() {
+    private fun showBluetoothKeyExperiment() {\n        setContentView(com.geely.watch.vehicle.BluetoothKeyExperimentView(this) { showVehicleHome() })\n    }\n\n    private fun loadAccountVehicles() {
         vehicleContent.removeAllViews()
         vehicleContent.addView(label("正在读取账号绑定车辆…", 13f, Color.LTGRAY), params())
         val token = runCatching { tokenStore.readAccessToken() }.getOrNull()
