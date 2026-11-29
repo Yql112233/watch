@@ -225,13 +225,23 @@ class MainActivity : Activity() {
         vehicleContent.addView(actionButton("返回车辆主页") { showVehicleHome() }, params())
     }
 
-    private fun showAddVehicleInfoForm() {
+    private fun showAddVehicleInfoForm(editIndex: Int? = null) {
         vehicleContent.removeAllViews()
-        vehicleContent.addView(label("添加车辆信息", 18f, white), params())
-        val name = editField("车辆名称（例如：我的星越L）", InputType.TYPE_CLASS_TEXT)
-        val model = editField("车型名称（例如：星越L）", InputType.TYPE_CLASS_TEXT)
-        val series = editField("车型代码（可选，以官方车辆资料为准）", InputType.TYPE_CLASS_TEXT)
-        val vinSuffix = editField("车架号后六位（可选）", InputType.TYPE_CLASS_TEXT)
+        val editing = editIndex != null
+        vehicleContent.addView(label(if (editing) "编辑车辆信息" else "添加车辆信息", 18f, white), params())
+        val existing = editIndex?.let { readLocalVehicleInfo().optJSONObject(it) }
+        val name = editField("车辆名称（例如：我的星越L）", InputType.TYPE_CLASS_TEXT).apply {
+            setText(existing?.optString("name", "") ?: "")
+        }
+        val model = editField("车型名称（例如：星越L）", InputType.TYPE_CLASS_TEXT).apply {
+            setText(existing?.optString("model", "") ?: "")
+        }
+        val series = editField("车型代码（可选，以官方车辆资料为准）", InputType.TYPE_CLASS_TEXT).apply {
+            setText(existing?.optString("series", "") ?: "")
+        }
+        val vinSuffix = editField("车架号后六位（可选）", InputType.TYPE_CLASS_TEXT).apply {
+            setText(existing?.optString("vinSuffix", "") ?: "")
+        }
         vehicleContent.addView(name, params())
         vehicleContent.addView(model, params())
         vehicleContent.addView(series, params())
@@ -251,15 +261,17 @@ class MainActivity : Activity() {
                 return@actionButton
             }
             val list = readLocalVehicleInfo()
-            list.put(JSONObject().apply {
+            val updated = JSONObject().apply {
                 put("name", title)
                 put("model", modelText)
                 put("series", seriesText)
                 put("vinSuffix", suffixText)
-            })
+            }
+            if (editIndex != null && editIndex in 0 until list.length()) list.put(editIndex, updated)
+            else list.put(updated)
             getSharedPreferences("local_vehicle_info", MODE_PRIVATE).edit()
                 .putString("vehicles", list.toString()).apply()
-            showMessage("车辆信息已保存在手表")
+            showMessage(if (editing) "车辆信息已更新" else "车辆信息已保存在手表")
             showVehicleManagementMenu()
         }, params())
         vehicleContent.addView(actionButton("取消") { showVehicleManagementMenu() }, params())
