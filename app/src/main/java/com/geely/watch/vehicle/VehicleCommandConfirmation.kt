@@ -7,8 +7,7 @@ package com.geely.watch.vehicle
  * change vehicle state must pass through the confirmation dialog.
  */
 object VehicleCommandConfirmation {
-    fun requiresConfirmation(command: VehicleCommand): Boolean =
-        command != VehicleCommand.QUERY_STATUS
+    fun requiresConfirmation(command: VehicleCommand): Boolean = true
 
     fun displayName(command: VehicleCommand): String = when (command) {
         VehicleCommand.LOCK -> "锁车"
