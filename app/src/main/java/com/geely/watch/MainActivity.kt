@@ -165,7 +165,7 @@ class MainActivity : Activity() {
                 if (result.vehicles.isEmpty()) {
                     vehicleContent.addView(label("该账号暂未查询到绑定车辆", 12f, Color.LTGRAY), params())
                 } else {
-                    vehicleContent.addView(label("已读取车辆：\${result.vehicles.size} 辆", 12f, Color.LTGRAY), params())
+                    vehicleContent.addView(label("已读取车辆：${result.vehicles.size} 辆", 12f, Color.LTGRAY), params())
                     result.vehicles.forEach { vehicle ->
                         val suffix = vehicle.maskedVin?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
                         vehicleContent.addView(actionButton(vehicle.displayName.ifBlank { "未命名车辆" } + suffix) {
@@ -183,7 +183,7 @@ class MainActivity : Activity() {
         vehicle.maskedVin?.takeIf { it.isNotBlank() }?.let {
             vehicleContent.addView(label("车架号：$it", 10f, Color.LTGRAY), params())
         }
-        vehicleContent.addView(label("车型代码：\${vehicle.seriesCode ?: "账号未提供"}", 10f, Color.LTGRAY), params())
+        vehicleContent.addView(label("车型代码：${vehicle.seriesCode ?: "账号未提供"}", 10f, Color.LTGRAY), params())
         addVehicleCommand(vehicle, "车辆状态", VehicleCommand.QUERY_STATUS)
         addVehicleCommand(vehicle, "锁车", VehicleCommand.LOCK)
         addVehicleCommand(vehicle, "解锁", VehicleCommand.UNLOCK)
@@ -206,7 +206,7 @@ class MainActivity : Activity() {
                     vehicleControlRepository.queryStatus(vehicle.toProfile(), token)
                 else vehicleControlRepository.execute(vehicle.toProfile(), command, token)
             }
-            if (!isFinishing && !isDestroyed) showMessage("\${result.state}：\${result.message}")
+            if (!isFinishing && !isDestroyed) showMessage("${result.state}：${result.message}")
         }
     }
 
