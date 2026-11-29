@@ -102,7 +102,6 @@ class VehicleCockpitView(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(28)
         ))
 
-        pageFlipper.isMeasureAllChildren = false
         pageFlipper.addView(buildOverviewPage(), matchParams())
         pageFlipper.addView(buildLockPage(), matchParams())
         pageFlipper.addView(buildClimatePage(), matchParams())
@@ -285,7 +284,7 @@ class VehicleCockpitView(
     private fun makeScrollPage(content: View): View = ScrollView(context).apply {
         isFillViewport = true
         clipToPadding = false
-        addView(content, ScrollView.LayoutParams(
+        addView(content, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         ))
     }
