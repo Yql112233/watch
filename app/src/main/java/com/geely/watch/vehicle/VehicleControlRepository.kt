@@ -14,6 +14,9 @@ enum class VehicleCommand {
     SEAT_HEATING_OFF,
     FIND_VEHICLE,
     TRUNK_OPEN,
+    WINDOWS_CLOSE,
+    WINDOWS_VENT,
+    WINDOWS_OPEN,
     QUERY_STATUS
 }
 
