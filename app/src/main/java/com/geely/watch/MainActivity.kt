@@ -94,7 +94,7 @@ class MainActivity : Activity() {
                 try {
                     handleAuthResult(authRepository.loginWithSmsCode(user, secret))
                 } finally {
-                    secret.fill('\\u0000')
+                    secret.fill('\u0000')
                     code.text.clear()
                 }
             } else {
@@ -102,7 +102,7 @@ class MainActivity : Activity() {
                 try {
                     handleAuthResult(authRepository.loginWithPassword(user, secret))
                 } finally {
-                    secret.fill('\\u0000')
+                    secret.fill('\u0000')
                     password.text.clear()
                 }
             }
