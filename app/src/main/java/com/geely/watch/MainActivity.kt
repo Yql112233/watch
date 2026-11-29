@@ -53,7 +53,12 @@ class MainActivity : Activity() {
         if (hasSavedSession) showVehicleHome() else showLogin()
     }
 
-    override fun onDestroy() {\n        mainScope.cancel()\n        super.onDestroy()\n    }\n\n    private fun showLogin() {
+    override fun onDestroy() {
+        mainScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun showLogin() {
         val root = baseLayout()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
