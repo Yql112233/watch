@@ -14,18 +14,18 @@ data class GeelyTspRequest(
     val body: String
 )
 
-interface GeelyRequestSigner {
-    /** Return the server-required signature for the exact canonical request. */
-    fun sign(method: String, url: String, headers: Map<String, String>, body: String): String?
-}
-
-/** Safe default until the official signing specification/key provisioning is available. */
-class DisabledGeelyRequestSigner : GeelyRequestSigner {
-    override fun sign(method: String, url: String, headers: Map<String, String>, body: String): String? = null
+/** Safe default: no signature means no request can be built or sent. */
+private object DisabledGeelyRequestSigner : GeelyRequestSigner {
+    override fun signedHeaders(
+        method: String,
+        url: String,
+        headers: Map<String, String>,
+        body: String
+    ): Map<String, String> = emptyMap()
 }
 
 class GeelyTspRequestBuilder(
-    private val signer: GeelyRequestSigner = DisabledGeelyRequestSigner()
+    private val signer: GeelyRequestSigner = DisabledGeelyRequestSigner
 ) {
     fun buildControl(
         host: String,
@@ -43,7 +43,7 @@ class GeelyTspRequestBuilder(
             command.isBlank() || appVersion.isBlank() || deviceId.isBlank() ||
             vehicleIdentifier.isBlank() || vehicleSeries.isBlank() || duration < 0) return null
 
-        val url = host.trimEnd('/') + "/ms-remote-control/api/v1.0/remoteControl/control"
+        val url = host.trimEnd('/') + GeelyProtocolCatalog.CONTROL_PATH
         val nonce = UUID.randomUUID().toString()
         val timestamp = System.currentTimeMillis().toString()
         val body = JSONObject()
@@ -64,15 +64,14 @@ class GeelyTspRequestBuilder(
             "x-vehicle-identifier" to vehicleIdentifier,
             "x-vehicle-series" to vehicleSeries
         )
-        val signature = signer.sign("POST", url, headers, body) ?: return null
-        headers["x-signature"] = signature
+        val signed = signer.signedHeaders("POST", url, headers, body)
+        if (signed["x-signature"].isNullOrBlank()) return null
+        headers.putAll(signed)
         return GeelyTspRequest(url, headers, body)
     }
 
     fun operationResultUrl(host: String, sessionId: String): String? {
         if (!host.startsWith("https://") || sessionId.isBlank()) return null
-        return host.trimEnd('/') +
-            "/ms-remote-control/api/v1.0/remoteControl/queryProcessResult?sessionId=" +
-            java.net.URLEncoder.encode(sessionId, Charsets.UTF_8.name())
+        return GeelyProtocolCatalog.queryUrl(host, sessionId)
     }
 }
