@@ -202,6 +202,9 @@ class MainActivity : Activity() {
         addVehicleCommand(vehicle, "座椅加热关闭", VehicleCommand.SEAT_HEATING_OFF)
         addVehicleCommand(vehicle, "寻车", VehicleCommand.FIND_VEHICLE)
         addVehicleCommand(vehicle, "打开后备箱", VehicleCommand.TRUNK_OPEN)
+        addVehicleCommand(vehicle, "关窗", VehicleCommand.WINDOWS_CLOSE)
+        addVehicleCommand(vehicle, "车窗透气", VehicleCommand.WINDOWS_VENT)
+        addVehicleCommand(vehicle, "开窗", VehicleCommand.WINDOWS_OPEN)
         vehicleContent.addView(actionButton("返回车辆列表") { loadAccountVehicles() }, params())
     }
 
