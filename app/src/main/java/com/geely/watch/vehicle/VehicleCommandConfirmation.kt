@@ -3,10 +3,11 @@ package com.geely.watch.vehicle
 /**
  * Centralized confirmation policy for vehicle commands.
  *
- * Read-only status queries do not require confirmation. Every command that can
- * change vehicle state must pass through the confirmation dialog.
+ * Every vehicle menu action, including read-only status queries, must pass
+ * through the confirmation dialog before it is dispatched.
  */
 object VehicleCommandConfirmation {
+    @Suppress("UNUSED_PARAMETER")
     fun requiresConfirmation(command: VehicleCommand): Boolean = true
 
     fun displayName(command: VehicleCommand): String = when (command) {
