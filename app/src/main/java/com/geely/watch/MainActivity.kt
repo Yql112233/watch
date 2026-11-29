@@ -149,7 +149,11 @@ class MainActivity : Activity() {
         loadAccountVehicles()
     }
 
-    private fun showBluetoothKeyExperiment() {\n        setContentView(com.geely.watch.vehicle.BluetoothKeyExperimentView(this) { showVehicleHome() })\n    }\n\n    private fun loadAccountVehicles() {
+    private fun showBluetoothKeyExperiment() {
+        setContentView(com.geely.watch.vehicle.BluetoothKeyExperimentView(this) { showVehicleHome() })
+    }
+
+    private fun loadAccountVehicles() {
         vehicleContent.removeAllViews()
         vehicleContent.addView(label("正在读取账号绑定车辆…", 13f, Color.LTGRAY), params())
         val token = runCatching { tokenStore.readAccessToken() }.getOrNull()
