@@ -14,6 +14,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONArray
+import org.json.JSONObject
 import com.geely.watch.auth.AuthRepository
 import com.geely.watch.auth.AuthResult
 import com.geely.watch.auth.UnavailableAuthRepository
@@ -137,6 +139,7 @@ class MainActivity : Activity() {
         panel.addView(label("账号绑定车辆", 13f, Color.LTGRAY), params())
         vehicleContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         panel.addView(vehicleContent, params())
+        panel.addView(actionButton("车辆管理") { showVehicleManagementMenu() }, params())
         panel.addView(actionButton("退出登录") { runCatching { tokenStore.clear() }; showLogin() }, params())
         root.addView(ScrollView(this).apply { addView(panel) }, match())
         setContentView(root)
@@ -183,6 +186,73 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+
+    private fun showVehicleManagementMenu() {
+        vehicleContent.removeAllViews()
+        vehicleContent.addView(label("车辆管理", 18f, white), params())
+        vehicleContent.addView(actionButton("添加车辆信息") { showAddVehicleInfoForm() }, params())
+        val saved = readLocalVehicleInfo()
+        vehicleContent.addView(label("本地添加的车辆：${saved.length()}", 12f, Color.LTGRAY), params())
+        for (i in 0 until saved.length()) {
+            val item = saved.optJSONObject(i) ?: continue
+            val name = item.optString("name", "未命名车辆")
+            val model = item.optString("model", "")
+            val series = item.optString("series", "")
+            val vinSuffix = item.optString("vinSuffix", "")
+            val detail = listOf(model, series, vinSuffix.takeIf { it.isNotBlank() }?.let { "车架号尾号 $it" })
+                .filterNotNull().filter { it.isNotBlank() }.joinToString(" · ")
+            vehicleContent.addView(label(name, 14f, white), params())
+            if (detail.isNotBlank()) vehicleContent.addView(label(detail, 10f, Color.LTGRAY), params())
+        }
+        vehicleContent.addView(actionButton("返回车辆主页") { showVehicleHome() }, params())
+    }
+
+    private fun showAddVehicleInfoForm() {
+        vehicleContent.removeAllViews()
+        vehicleContent.addView(label("添加车辆信息", 18f, white), params())
+        val name = editField("车辆名称（例如：我的星越L）", InputType.TYPE_CLASS_TEXT)
+        val model = editField("车型名称（例如：星越L）", InputType.TYPE_CLASS_TEXT)
+        val series = editField("车型代码（可选，以官方车辆资料为准）", InputType.TYPE_CLASS_TEXT)
+        val vinSuffix = editField("车架号后六位（可选）", InputType.TYPE_CLASS_TEXT)
+        vehicleContent.addView(name, params())
+        vehicleContent.addView(model, params())
+        vehicleContent.addView(series, params())
+        vehicleContent.addView(vinSuffix, params())
+        vehicleContent.addView(label("此处保存的是本机备注信息，不会自动绑定吉利账号，也不会因此开放远程控制。", 10f, Color.LTGRAY), params())
+        vehicleContent.addView(actionButton("保存车辆信息") {
+            val title = name.text.toString().trim()
+            val modelText = model.text.toString().trim()
+            val seriesText = series.text.toString().trim()
+            val suffixText = vinSuffix.text.toString().trim()
+            if (title.isBlank() || modelText.isBlank()) {
+                showMessage("请填写车辆名称和车型名称")
+                return@actionButton
+            }
+            if (suffixText.isNotBlank() && (suffixText.length != 6 || !suffixText.all { it.isLetterOrDigit() })) {
+                showMessage("车架号尾号请填写六位字母或数字")
+                return@actionButton
+            }
+            val list = readLocalVehicleInfo()
+            list.put(JSONObject().apply {
+                put("name", title)
+                put("model", modelText)
+                put("series", seriesText)
+                put("vinSuffix", suffixText)
+            })
+            getSharedPreferences("local_vehicle_info", MODE_PRIVATE).edit()
+                .putString("vehicles", list.toString()).apply()
+            showMessage("车辆信息已保存在手表")
+            showVehicleManagementMenu()
+        }, params())
+        vehicleContent.addView(actionButton("取消") { showVehicleManagementMenu() }, params())
+    }
+
+    private fun readLocalVehicleInfo(): JSONArray {
+        val raw = getSharedPreferences("local_vehicle_info", MODE_PRIVATE)
+            .getString("vehicles", "[]") ?: "[]"
+        return runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
     }
 
     private fun renderSelectedVehicle(vehicle: AccountVehicle) {
