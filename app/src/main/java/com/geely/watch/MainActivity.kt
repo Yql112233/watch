@@ -208,7 +208,7 @@ class MainActivity : Activity() {
     private fun runVehicleCommand(vehicle: AccountVehicle, command: VehicleCommand) {
         val token = runCatching { tokenStore.readAccessToken() }.getOrNull()
         if (token.isNullOrBlank()) { showMessage("登录状态已失效"); return }
-        lifecycleScope.launch {
+        mainScope.launch {
             val result = withContext(Dispatchers.IO) {
                 if (command == VehicleCommand.QUERY_STATUS)
                     vehicleControlRepository.queryStatus(vehicle.toProfile(), token)
