@@ -14,4 +14,11 @@ object GeelyApiCandidates {
     const val LID_TOKEN = "/auth/lid/token"
 
     const val DEFAULT_TSP_HOST_CANDIDATE = "https://gric-g-api.geely.com"
+    // Host observed in the supplied PCAP; association with these auth paths is unverified.
+    const val DEFAULT_AUTH_HOST_CANDIDATE = "https://api-gw-toc.geely.com"
+
+    val LOGIN_PATHS = listOf(
+        PASSWORD_LOGIN, SMS_LOGIN, ONE_CLICK_LOGIN,
+        ACCOUNT_SESSION, SECURE_ACCOUNT_SESSION, LID_TOKEN
+    )
 }
