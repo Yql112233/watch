@@ -8,6 +8,8 @@ enum class VehicleCommand {
     LOCK,
     UNLOCK,
     REMOTE_START,
+    AIR_CONDITIONING_ON,
+    AIR_CONDITIONING_OFF,
     QUERY_STATUS
 }
 
