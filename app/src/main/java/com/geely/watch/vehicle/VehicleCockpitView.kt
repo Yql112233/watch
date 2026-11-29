@@ -257,7 +257,7 @@ class VehicleCockpitView(
             topMargin = dp(5)
         })
         val start = actionCard("远程启动", "⏻", VehicleCommand.REMOTE_START, "启动发动机")
-        start.minHeight = dp(126)
+        start.minimumHeight = dp(126)
         start.textSize = 18f
         content.addView(start, matchWrapParams().apply {
             topMargin = dp(12)
@@ -317,7 +317,7 @@ class VehicleCockpitView(
     ): TextView {
         val enabled = command in vehicle.verifiedCommands
         return TextView(context).apply {
-            text = glyph + "\n" + title + if (detail.isBlank()) "" else "\n" + detail
+            text = glyph + "\n" + title + (if (detail.isBlank()) "" else "\n" + detail)
             textSize = 14f
             gravity = Gravity.CENTER
             setTextColor(if (enabled) textPrimary else disabledColor)
