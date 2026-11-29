@@ -1,15 +1,18 @@
 # 吉利车控 Wear OS
 
-Galaxy Watch 6 Classic LTE / Wear OS 独立手表端工程原型。
+Galaxy Watch 6 Classic LTE / Wear OS standalone app.
 
-## 当前状态
-- Wear OS 原生 Android 工程骨架
-- 手表端车控入口界面
-- GitHub Actions 自动构建 Debug APK
-- **尚未接入吉利真实账号认证、TSP token 交换、设备签名及车辆授权；按钮不会发送车辆指令。**
+## Current build
+- Chinese watch login screen (account + password fields, show/hide password)
+- Authentication repository boundary
+- Internet permission and GitHub Actions Debug APK build
+- Login is intentionally NOT connected yet. The current static APK analysis only identified endpoint strings, not the complete request contract, password encryption, challenge/captcha flow, signatures, or TSP token exchange.
 
-## 构建
-GitHub Actions -> Android CI -> Run workflow / push 后，在 Actions 的运行记录中下载 `watch-debug-apk` artifact。
+## Important security note
+Do not enter a real Geely password in this prototype. The login button validates fields and then clears the password; it does not transmit or store credentials.
 
-## 安全
-不要将吉利账号密码、验证码、token、VIN 或私钥提交到仓库。当前版本不保存或传输账号密码。
+## Required to enable real login
+A verified official Geely authentication contract or authorized SDK/test integration is required. Do not commit passwords, SMS codes, access tokens, VINs, private keys, or captured session data.
+
+## Build
+GitHub Actions -> Android CI -> latest successful run -> artifact `watch-debug-apk`.
