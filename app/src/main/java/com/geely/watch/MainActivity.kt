@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.lifecycle.lifecycleScope
 import com.geely.watch.auth.AuthRepository
 import com.geely.watch.auth.AuthResult
 import com.geely.watch.auth.UnavailableAuthRepository
@@ -26,11 +25,15 @@ import com.geely.watch.vehicle.UnavailableVehicleControlRepository
 import com.geely.watch.vehicle.VehicleAccountRepository
 import com.geely.watch.vehicle.VehicleCommand
 import com.geely.watch.vehicle.VehicleControlRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : Activity() {
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val bg = Color.rgb(12, 18, 28)
     private val white = Color.WHITE
     private val authRepository: AuthRepository by lazy { UnavailableAuthRepository() }
@@ -50,7 +53,7 @@ class MainActivity : Activity() {
         if (hasSavedSession) showVehicleHome() else showLogin()
     }
 
-    private fun showLogin() {
+    override fun onDestroy() {\n        mainScope.cancel()\n        super.onDestroy()\n    }\n\n    private fun showLogin() {
         val root = baseLayout()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -144,7 +147,7 @@ class MainActivity : Activity() {
             vehicleContent.addView(label("登录状态已失效，请重新登录", 12f, Color.LTGRAY), params())
             return
         }
-        lifecycleScope.launch {
+        mainScope.launch {
             val result = withContext(Dispatchers.IO) { vehicleAccountRepository.loadVehicles(token) }
             if (!isFinishing && !isDestroyed) renderAccountVehicles(result)
         }
