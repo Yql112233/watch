@@ -23,6 +23,8 @@ enum class VehicleOperationState {
 }
 
 data class VehicleProfile(
+    /** Opaque ID returned by the signed-in account's vehicle list. */
+    val vehicleId: String? = null,
     val displayName: String,
     val seriesCode: String?,
     /** Commands explicitly verified for this exact vehicle/API combination. */
