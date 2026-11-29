@@ -7,8 +7,21 @@ package com.geely.watch.vehicle
  * through the confirmation dialog before it is dispatched.
  */
 object VehicleCommandConfirmation {
-    @Suppress("UNUSED_PARAMETER")
-    fun requiresConfirmation(command: VehicleCommand): Boolean = true
+    fun requiresConfirmation(command: VehicleCommand): Boolean = when (command) {
+        VehicleCommand.LOCK,
+        VehicleCommand.UNLOCK,
+        VehicleCommand.REMOTE_START,
+        VehicleCommand.AIR_CONDITIONING_ON,
+        VehicleCommand.AIR_CONDITIONING_OFF,
+        VehicleCommand.SEAT_HEATING_ON,
+        VehicleCommand.SEAT_HEATING_OFF,
+        VehicleCommand.FIND_VEHICLE,
+        VehicleCommand.TRUNK_OPEN,
+        VehicleCommand.WINDOWS_CLOSE,
+        VehicleCommand.WINDOWS_VENT,
+        VehicleCommand.WINDOWS_OPEN,
+        VehicleCommand.QUERY_STATUS -> true
+    }
 
     fun displayName(command: VehicleCommand): String = when (command) {
         VehicleCommand.LOCK -> "锁车"
