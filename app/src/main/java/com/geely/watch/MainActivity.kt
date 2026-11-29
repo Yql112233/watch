@@ -313,34 +313,17 @@ class MainActivity : Activity() {
     }
 
     private fun runVehicleCommand(vehicle: AccountVehicle, command: VehicleCommand) {
-        if (command == VehicleCommand.QUERY_STATUS) {
+        if (!VehicleCommandConfirmation.requiresConfirmation(command)) {
             executeVehicleCommand(vehicle, command)
             return
         }
 
-        val actionName = when (command) {
-            VehicleCommand.LOCK -> "锁车"
-            VehicleCommand.UNLOCK -> "解锁"
-            VehicleCommand.REMOTE_START -> "远程启动"
-            VehicleCommand.AIR_CONDITIONING_ON -> "开启空调"
-            VehicleCommand.AIR_CONDITIONING_OFF -> "关闭空调"
-            VehicleCommand.SEAT_HEATING_ON -> "开启座椅加热"
-            VehicleCommand.SEAT_HEATING_OFF -> "关闭座椅加热"
-            VehicleCommand.FIND_VEHICLE -> "寻车"
-            VehicleCommand.TRUNK_OPEN -> "打开后备箱"
-            VehicleCommand.WINDOWS_CLOSE -> "关闭车窗"
-            VehicleCommand.WINDOWS_VENT -> "车窗透气"
-            VehicleCommand.WINDOWS_OPEN -> "打开车窗"
-            VehicleCommand.QUERY_STATUS -> "查询车辆状态"
-        }
-        val warning = when (command) {
-            VehicleCommand.UNLOCK -> "\n\n注意：车辆解锁后可能允许他人进入。"
-            VehicleCommand.REMOTE_START -> "\n\n注意：请确认车辆所在环境适合远程启动，并遵守当地法规。"
-            VehicleCommand.WINDOWS_OPEN, VehicleCommand.WINDOWS_VENT ->
-                "\n\n注意：车窗打开后请确认车辆及车内物品安全。"
-            VehicleCommand.TRUNK_OPEN -> "\n\n注意：请确认车辆后方及周围环境安全。"
-            else -> ""
-        }
+        val actionName = VehicleCommandConfirmation.displayName(command)
+        val warning = VehicleCommandConfirmation.warning(command)
+            .takeIf { it.isNotBlank() }
+            ?.let { "\n\n$it" }
+            .orEmpty()
+
         AlertDialog.Builder(this)
             .setTitle("二次确认")
             .setMessage("即将对「${vehicle.displayName}」执行：${actionName}。\n\n只有点击“确认执行”才会发送车控请求；取消不会发送请求。${warning}")
