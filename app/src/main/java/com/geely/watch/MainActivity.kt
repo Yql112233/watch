@@ -106,7 +106,7 @@ class MainActivity : Activity() {
         }, params())
         status = label("", 11f, Color.LTGRAY)
         panel.addView(status, params())
-        panel.addView(label("当前版本尚未接入吉利官方认证服务。请勿输入真实密码或验证码；登录按钮不会发送账号信息。需要官方授权接口或 SDK 才能启用真实登录。", 10f, Color.LTGRAY), params())
+        panel.addView(label("大陆版认证与点选图形验证尚未接入。当前登录按钮不会发送账号信息；请勿输入真实密码或验证码。需要验证过的认证及验证码协议才能启用登录。", 10f, Color.LTGRAY), params())
         root.addView(ScrollView(this).apply { addView(panel) }, match())
         setContentView(root)
         refreshMode()
