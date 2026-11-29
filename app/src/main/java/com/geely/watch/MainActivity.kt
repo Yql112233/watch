@@ -3,70 +3,110 @@ package com.geely.watch
 import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
+import android.text.InputType
+import android.text.method.HideReturnsTransformationMethod
+import android.text.method.PasswordTransformationMethod
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
+    private val bg = Color.rgb(12, 18, 28)
+    private val white = Color.WHITE
+    private lateinit var content: LinearLayout
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply {
+        showLogin()
+    }
+
+    private fun showLogin() {
+        val root = baseLayout()
+        content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(20, 24, 20, 24)
-            setBackgroundColor(Color.rgb(12, 18, 28))
+            setPadding(12, 12, 12, 12)
         }
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+
+        val title = label("吉利车控", 23f, white)
+        val subtitle = label("手表独立登录", 12f, Color.LTGRAY)
+        val account = EditText(this).apply {
+            hint = "手机号 / 吉利账号"
+            singleLine = true
+            inputType = InputType.TYPE_CLASS_PHONE
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
         }
-        val title = TextView(this).apply {
-            text = "吉利车控"
-            textSize = 23f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
+        val password = EditText(this).apply {
+            hint = "密码"
+            singleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            transformationMethod = PasswordTransformationMethod.getInstance()
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
         }
-        val subtitle = TextView(this).apply {
-            text = "Wear OS 独立手表端 · 原型版"
-            textSize = 12f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
+        val toggle = Button(this).apply {
+            text = "显示密码"
+            isAllCaps = false
+            setOnClickListener {
+                val showing = password.transformationMethod !is HideReturnsTransformationMethod
+                password.transformationMethod = if (showing) HideReturnsTransformationMethod.getInstance()
+                    else PasswordTransformationMethod.getInstance()
+                text = if (showing) "隐藏密码" else "显示密码"
+                password.setSelection(password.text.length)
+            }
         }
-        content.addView(title, params())
-        content.addView(subtitle, params())
-        content.addView(space())
-        listOf("锁车", "解锁", "远程启动", "熄火", "空调", "寻车", "账号登录 / 设置").forEach { label ->
-            val button = Button(this).apply {
-                text = label
-                isAllCaps = false
-                setOnClickListener {
+        val login = Button(this).apply {
+            text = "登录吉利账号"
+            isAllCaps = false
+            setOnClickListener {
+                val user = account.text.toString().trim()
+                val pass = password.text.toString()
+                if (user.isBlank() || pass.isBlank()) {
+                    Toast.makeText(this@MainActivity, "请输入账号和密码", Toast.LENGTH_SHORT).show()
+                } else {
+                    // Authentication is intentionally not attempted until the official
+                    // password-encryption, challenge and token-exchange flow is verified.
+                    password.text.clear()
                     Toast.makeText(this@MainActivity,
-                        if (label.contains("登录")) "登录模块尚未接入真实吉利认证流程" else "车控接口尚未完成认证与签名适配，暂不会发送指令",
-                        Toast.LENGTH_LONG).show()
+                        "登录接口尚待完成官方认证适配，密码未发送、未保存。", Toast.LENGTH_LONG).show()
                 }
             }
-            content.addView(button, params())
         }
-        val note = TextView(this).apply {
-            text = "安全提示：当前为可编译界面原型，不会登录账号或向车辆发送指令。"
-            textSize = 11f
-            setTextColor(Color.LTGRAY)
-            gravity = Gravity.CENTER
+        val safety = label("安全提示：认证尚未接通。请勿输入真实密码。", 11f, Color.LTGRAY)
+
+        listOf(title, subtitle, account, password, toggle, login, safety).forEach { view ->
+            content.addView(view, params())
         }
-        content.addView(note, params())
-        scroll.addView(content)
-        root.addView(scroll, LinearParams())
+        val scroll = ScrollView(this).apply { addView(content) }
+        root.addView(scroll, match())
         setContentView(root)
     }
 
-    private fun params() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-        bottomMargin = 8
+    private fun baseLayout() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setPadding(14, 18, 14, 18)
+        setBackgroundColor(bg)
     }
-    private fun space() = TextView(this).apply { text = ""; height = 8 }
-    private fun LinearParams() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+
+    private fun label(value: String, size: Float, color: Int) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(color)
+        gravity = Gravity.CENTER
+    }
+
+    private fun params() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { bottomMargin = 8 }
+
+    private fun match() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+    )
 }
