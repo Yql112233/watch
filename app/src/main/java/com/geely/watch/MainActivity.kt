@@ -37,14 +37,14 @@ class MainActivity : Activity() {
         val subtitle = label("手表独立登录", 12f, Color.LTGRAY)
         val account = EditText(this).apply {
             hint = "手机号 / 吉利账号"
-            singleLine = true
+            setSingleLine(true)
             inputType = InputType.TYPE_CLASS_PHONE
             setTextColor(white)
             setHintTextColor(Color.LTGRAY)
         }
         val password = EditText(this).apply {
             hint = "密码"
-            singleLine = true
+            setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             transformationMethod = PasswordTransformationMethod.getInstance()
             setTextColor(white)
