@@ -32,7 +32,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        showLogin()
+        val hasSavedSession = runCatching {
+            !tokenStore.readAccessToken().isNullOrBlank()
+        }.getOrDefault(false)
+        if (hasSavedSession) showVehicleHome() else showLogin()
     }
 
     private fun showLogin() {
@@ -138,8 +141,8 @@ class MainActivity : Activity() {
                         result.tokens.accessToken,
                         result.tokens.refreshToken
                     )
-                    status.text = "认证成功，Token 已加密保存"
                     showMessage("登录成功")
+                    showVehicleHome()
                 } catch (_: Exception) {
                     runCatching { tokenStore.clear() }
                     status.text = "Token 安全保存失败"
@@ -147,6 +150,39 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    /**
+     * Generic account home. Vehicle discovery is intentionally shown as pending
+     * until the authorized account-vehicle endpoint is implemented.
+     */
+    private fun showVehicleHome() {
+        val root = baseLayout()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(12, 12, 12, 12)
+        }
+        panel.addView(label("吉利车控", 22f, white), params())
+        panel.addView(label("账号会自动导入已绑定车辆", 13f, Color.LTGRAY), params())
+        panel.addView(label("车辆列表服务尚未接通", 16f, white), params())
+        panel.addView(label(
+            "车辆信息将在登录后从账号获取。当前不会猜测车型，也不会发送车控指令。",
+            11f, Color.LTGRAY
+        ), params())
+        listOf("车辆状态", "锁车 / 解锁", "远程启动", "空调控制").forEach { title ->
+            val button = actionButton(title) {
+                showMessage("车控接口尚未接通，未发送请求")
+            }
+            button.isEnabled = false
+            panel.addView(button, params())
+        }
+        panel.addView(actionButton("退出登录") {
+            runCatching { tokenStore.clear() }
+            showLogin()
+        }, params())
+        root.addView(ScrollView(this).apply { addView(panel) }, match())
+        setContentView(root)
     }
 
     private fun showMessage(message: String) {
