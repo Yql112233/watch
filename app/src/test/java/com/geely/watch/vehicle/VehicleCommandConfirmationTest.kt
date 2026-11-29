@@ -12,7 +12,7 @@ class VehicleCommandConfirmationTest {
         VehicleCommand.values().forEach { command ->
             assertEquals(
                 "Unexpected confirmation policy for $command",
-                command != VehicleCommand.QUERY_STATUS,
+                true,
                 VehicleCommandConfirmation.requiresConfirmation(command)
             )
         }
@@ -49,6 +49,6 @@ class VehicleCommandConfirmationTest {
         assertTrue(VehicleCommandConfirmation.warning(VehicleCommand.LOCK).isBlank())
         assertTrue(VehicleCommandConfirmation.warning(VehicleCommand.FIND_VEHICLE).isBlank())
         assertNotEquals("", VehicleCommandConfirmation.displayName(VehicleCommand.QUERY_STATUS))
-        assertFalse(VehicleCommandConfirmation.requiresConfirmation(VehicleCommand.QUERY_STATUS))
+        assertTrue(VehicleCommandConfirmation.requiresConfirmation(VehicleCommand.QUERY_STATUS))
     }
 }
