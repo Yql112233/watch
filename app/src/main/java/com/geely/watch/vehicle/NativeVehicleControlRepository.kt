@@ -2,6 +2,7 @@ package com.geely.watch.vehicle
 
 import com.carctrl.assistant.entity.CarInfo
 import com.carctrl.assistant.entity.RemoteControlResult
+import com.carctrl.assistant.entity.CarInfo
 import com.geely.watch.nativebridge.NativeMidBridgeClient
 import org.json.JSONObject
 
@@ -76,7 +77,14 @@ class NativeVehicleControlRepository(
             ?: return VehicleOperationResult(VehicleOperationState.FAILED, "车辆 VIN 缺失")
         return try {
             check(client.selectVehicle(vin)) { "原生模块未能选中当前车辆" }
-            val raw = client.carInfoRaw().value?.toString().orEmpty()
+            val rawValue = client.carInfoRaw().value
+            val raw = when (rawValue) {
+                is CarInfo -> rawValue.data_json
+                is JSONObject -> rawValue.toString()
+                is String -> rawValue
+                else -> rawValue?.javaClass?.methods?.firstOrNull { it.name == "getDataJson" && it.parameterCount == 0 }
+                    ?.let { runCatching { it.invoke(rawValue)?.toString() }.getOrNull() }.orEmpty()
+            }
             val json = JSONObject(raw)
             val snapshot = VehicleSnapshot(
                 batteryPercent = json.optIntOrNull("stateOfCharge", "batteryPercent", "soc"),
