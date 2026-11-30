@@ -9,8 +9,21 @@ android {
         applicationId = "com.geely.watch"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+    flavorDimensions += "device"
+    productFlavors {
+        create("watch") {
+            dimension = "device"
+            applicationIdSuffix = ".watch"
+            versionNameSuffix = "-watch"
+        }
+        create("phone") {
+            dimension = "device"
+            applicationIdSuffix = ".phone"
+            versionNameSuffix = "-phone"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
