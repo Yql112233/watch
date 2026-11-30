@@ -70,7 +70,7 @@ class MainActivity : Activity() {
             setPadding(12, 12, 12, 12)
         }
         panel.addView(label("吉利车控", 23f, white), params())
-        panel.addView(label("Wear OS 独立登录", 12f, Color.LTGRAY), params())
+        panel.addView(label(if (isWatchDevice()) "Wear OS 独立登录" else "Android 手机独立登录", 12f, Color.LTGRAY), params())
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         modes.addView(actionButton("账号密码登录") { smsMode = false; refreshMode() },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -290,15 +290,24 @@ class MainActivity : Activity() {
     }
 
     private fun renderSelectedVehicle(vehicle: AccountVehicle) {
-        setContentView(
+        val commandHandler: (VehicleCommand) -> Unit = { command -> runVehicleCommand(vehicle, command) }
+        val backHandler: () -> Unit = { showVehicleHome() }
+        val cockpit = if (isWatchDevice()) {
             com.geely.watch.vehicle.VehicleCockpitView(
-                context = this,
-                vehicle = vehicle,
-                onCommand = { command -> runVehicleCommand(vehicle, command) },
-                onBack = { showVehicleHome() }
+                context = this, vehicle = vehicle,
+                onCommand = commandHandler, onBack = backHandler
             )
-        )
+        } else {
+            com.geely.watch.vehicle.PhoneVehicleCockpitView(
+                context = this, vehicle = vehicle,
+                onCommand = commandHandler, onBack = backHandler
+            )
+        }
+        setContentView(cockpit)
     }
+
+    private fun isWatchDevice(): Boolean =
+        packageManager.hasSystemFeature("android.hardware.type.watch")
 
     private fun addVehicleCommand(vehicle: AccountVehicle, title: String, command: VehicleCommand) {
         val button = actionButton(title) { runVehicleCommand(vehicle, command) }
