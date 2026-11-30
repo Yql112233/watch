@@ -1,6 +1,7 @@
 package com.geely.watch.vehicle
 
 import com.geely.watch.nativebridge.NativeMidBridgeClient
+import com.carctrl.assistant.entity.CarInfo
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -15,9 +16,14 @@ class NativeVehicleAccountRepository(
         val client = clientProvider() ?: return AccountVehicleResult.NotConfigured
         return try {
             val result = client.carList()
-            val raw = result.value?.toString()?.trim().orEmpty()
-            if (raw.isBlank()) return AccountVehicleResult.NoVehicles
-            val list = JSONArray(raw)
+            val root = decodeNativeJson(result.value) ?: return AccountVehicleResult.NoVehicles
+            val list = when (root) {
+                is JSONArray -> root
+                is JSONObject -> sequenceOf("vehicles", "cars", "list", "data")
+                    .mapNotNull { key -> root.optJSONArray(key) }
+                    .firstOrNull() ?: JSONArray().put(root)
+                else -> JSONArray()
+            }
             val vehicles = buildList {
                 for (index in 0 until list.length()) {
                     val item = list.optJSONObject(index) ?: continue
@@ -44,6 +50,39 @@ class NativeVehicleAccountRepository(
         } catch (error: Throwable) {
             AccountVehicleResult.Failed(error.message ?: "读取车辆列表失败")
         }
+    }
+
+
+    private fun decodeNativeJson(value: Any?): Any? = when (value) {
+        null -> null
+        is JSONObject -> value
+        is JSONArray -> value
+        is CarInfo -> decodeNativeJson(value.data_json)
+        is String -> {
+            val raw = value.trim()
+            if (raw.isBlank()) null
+            else runCatching {
+                when (raw.first()) {
+                    '[' -> JSONArray(raw)
+                    '{' -> JSONObject(raw)
+                    else -> null
+                }
+            }.getOrNull()
+        }
+        is Iterable<*> -> JSONArray().apply {
+            value.forEach { item ->
+                when (val decoded = decodeNativeJson(item)) {
+                    is JSONObject -> put(decoded)
+                    is JSONArray -> put(decoded)
+                }
+            }
+        }
+        else -> runCatching {
+            val getter = value.javaClass.methods.firstOrNull {
+                it.name == "getDataJson" && it.parameterCount == 0
+            } ?: return@runCatching null
+            decodeNativeJson(getter.invoke(value))
+        }.getOrNull()
     }
 
     private fun first(json: JSONObject, vararg keys: String): String {
