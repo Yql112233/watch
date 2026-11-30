@@ -74,6 +74,17 @@ class NativeMidBridgeClient(
         return native.midRestoreSession(sessionText)
     }
 
+    fun selectVehicle(vin: String): Boolean {
+        checkReady()
+        require(vin.isNotBlank()) { "VIN must not be blank" }
+        return native.midSelectVehicle(vin)
+    }
+
+    fun selectedVin(): String {
+        checkReady()
+        return native.midSelectedVinSync()
+    }
+
     suspend fun validateCaptcha(payloadJson: String): Result =
         awaitNative { id -> native.midCaptchaValidateAsync(id, payloadJson) }
 
