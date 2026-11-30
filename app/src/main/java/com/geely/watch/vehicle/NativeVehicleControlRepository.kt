@@ -23,19 +23,23 @@ class NativeVehicleControlRepository(
             ?: return VehicleOperationResult(VehicleOperationState.FAILED, "车辆 VIN 缺失，未发送请求")
         return try {
             check(client.selectVehicle(vin)) { "原生模块未能选中当前车辆，未发送车控请求" }
+            // These are the exact MidBridge action tokens used by the supplied standalone APK's
+            // MidBridgePlugin wrappers (DEX), not the UI-facing VehicleBridge method names.
+            // Argument order is temp/time for aircon_on and position/time/level for seat_start.
             val (action, a, b, c) = when (command) {
-                VehicleCommand.LOCK -> Args("Lock")
-                VehicleCommand.UNLOCK -> Args("UnLock")
-                VehicleCommand.REMOTE_START -> Args("StartEngine")
-                VehicleCommand.AIR_CONDITIONING_ON -> Args("StartAirCondition", 24, 10)
-                VehicleCommand.AIR_CONDITIONING_OFF -> Args("StopAirCondition")
-                VehicleCommand.SEAT_HEATING_ON -> Args("OpenSeatPreheating", 5, 10, 2)
-                VehicleCommand.SEAT_HEATING_OFF -> Args("CloseSeatPreheating", 5)
-                VehicleCommand.FIND_VEHICLE -> Args("FindCar")
-                VehicleCommand.TRUNK_OPEN -> Args("OpenTrunk")
-                VehicleCommand.WINDOWS_CLOSE -> Args("CloseWindow")
-                VehicleCommand.WINDOWS_VENT -> Args("Ventilate")
-                VehicleCommand.WINDOWS_OPEN -> Args("OpenWindow")
+                VehicleCommand.LOCK -> Args("lock")
+                VehicleCommand.UNLOCK -> Args("unlock")
+                VehicleCommand.REMOTE_START -> Args("engine_start")
+                VehicleCommand.AIR_CONDITIONING_ON -> Args("aircon_on", 24, 10)
+                VehicleCommand.AIR_CONDITIONING_OFF -> Args("aircon_off")
+                VehicleCommand.SEAT_HEATING_ON -> Args("seat_start", 5, 10, 2)
+                VehicleCommand.SEAT_HEATING_OFF -> Args("seat_stop", 5)
+                VehicleCommand.FIND_VEHICLE -> Args("find_car")
+                VehicleCommand.TRUNK_OPEN -> Args("trunk_open")
+                VehicleCommand.WINDOWS_CLOSE -> Args("window_close")
+                // The source APK implements "透气" as window_open with its third flag set to 1.
+                VehicleCommand.WINDOWS_VENT -> Args("window_open", 0, 0, 1)
+                VehicleCommand.WINDOWS_OPEN -> Args("window_open")
                 VehicleCommand.QUERY_STATUS ->
                     return queryStatus(profile, accessToken)
             }
