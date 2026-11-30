@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         mainScope.launch {
             val restored = withContext(Dispatchers.IO) {
                 runCatching {
-                    if (!NativeLibraryLoader.loadExisting(applicationContext)) return@runCatching false
+                    if (!NativeLibraryLoader.loadBundledOrExisting(applicationContext)) return@runCatching false
                     val client = NativeMidBridgeClient().also { it.initialize(applicationContext) }
                     nativeMidBridge = client
                     val savedSession = tokenStore.readAccessToken().orEmpty()
@@ -78,7 +78,7 @@ class MainActivity : Activity() {
                 }.getOrDefault(false)
             }
             if (restored && !isFinishing && !isDestroyed) showVehicleHome()
-            else if (nativeMidBridge == null) status.text = "请先导入已授权的车控助手 APK 模块"
+            else if (nativeMidBridge == null) status.text = "未找到内置原生模块；当前版本仍需临时导入原 APK"
         }
     }
 
@@ -214,7 +214,7 @@ class MainActivity : Activity() {
     private fun startNativeLogin(user: String, secret: String) {
         val client = nativeMidBridge
         if (client == null) {
-            showMessage("请先导入并初始化车控助手 APK 模块")
+            showMessage("原生模块未加载：当前构建尚未内置模块")
             return
         }
         pendingLoginAccount = user
@@ -482,7 +482,7 @@ class MainActivity : Activity() {
     private fun refreshMode() {
         password.visibility = View.VISIBLE
         code.visibility = View.GONE
-        status.text = if (nativeMidBridge == null) "请先导入授权模块" else "账号密码登录模式"
+        status.text = if (nativeMidBridge == null) "原生模块未加载" else "账号密码登录模式"
     }
 
     private fun editField(hintText: String, type: Int) = EditText(this).apply {
