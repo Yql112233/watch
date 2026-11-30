@@ -27,8 +27,8 @@ import com.geely.watch.auth.UnavailableAuthRepository
 import com.geely.watch.security.TokenStore
 import com.geely.watch.vehicle.AccountVehicle
 import com.geely.watch.vehicle.AccountVehicleResult
-import com.geely.watch.vehicle.UnavailableVehicleAccountRepository
-import com.geely.watch.vehicle.UnavailableVehicleControlRepository
+import com.geely.watch.vehicle.NativeVehicleAccountRepository
+import com.geely.watch.vehicle.NativeVehicleControlRepository
 import com.geely.watch.vehicle.VehicleAccountRepository
 import com.geely.watch.vehicle.VehicleCommand
 import com.geely.watch.vehicle.VehicleCommandConfirmation
@@ -45,8 +45,8 @@ class MainActivity : Activity() {
     private val bg = Color.rgb(12, 18, 28)
     private val white = Color.WHITE
     private val authRepository: AuthRepository by lazy { UnavailableAuthRepository() }
-    private val vehicleAccountRepository: VehicleAccountRepository by lazy { UnavailableVehicleAccountRepository() }
-    private val vehicleControlRepository: VehicleControlRepository by lazy { UnavailableVehicleControlRepository() }
+    private val vehicleAccountRepository: VehicleAccountRepository by lazy { NativeVehicleAccountRepository { nativeMidBridge } }
+    private val vehicleControlRepository: VehicleControlRepository by lazy { NativeVehicleControlRepository { nativeMidBridge } }
     private val tokenStore: TokenStore by lazy { TokenStore(applicationContext) }
     private lateinit var account: EditText
     private lateinit var password: EditText
