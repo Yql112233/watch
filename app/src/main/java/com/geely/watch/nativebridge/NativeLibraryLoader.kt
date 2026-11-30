@@ -51,6 +51,23 @@ object NativeLibraryLoader {
         loaded = true
     }
 
+    /** Prefer the library packaged in app/src/main/jniLibs; retain the local APK fallback during migration. */
+    @Synchronized
+    fun loadBundledOrExisting(context: Context): Boolean {
+        if (loaded) return true
+        check(Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }) {
+            "当前设备不是 ARM64，源模块只包含 arm64-v8a"
+        }
+        try {
+            System.loadLibrary("vehicle_native")
+            loaded = true
+            return true
+        } catch (_: UnsatisfiedLinkError) {
+            // Migration fallback only. Remove the APK picker once the binary is packaged in both flavors.
+        }
+        return loadExisting(context)
+    }
+
     @Synchronized
     fun loadExisting(context: Context): Boolean {
         if (loaded) return true
