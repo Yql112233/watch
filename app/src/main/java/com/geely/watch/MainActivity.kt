@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         mainScope.launch {
             val restored = withContext(Dispatchers.IO) {
                 runCatching {
-                    if (!NativeLibraryLoader.loadBundledOrExisting(applicationContext)) return@runCatching false
+                    if (!NativeLibraryLoader.loadBundled()) return@runCatching false
                     val client = NativeMidBridgeClient().also { it.initialize(applicationContext) }
                     nativeMidBridge = client
                     val savedSession = tokenStore.readAccessToken().orEmpty()
@@ -78,7 +78,7 @@ class MainActivity : Activity() {
                 }.getOrDefault(false)
             }
             if (restored && !isFinishing && !isDestroyed) showVehicleHome()
-            else if (nativeMidBridge == null) status.text = "未找到内置原生模块；当前版本仍需临时导入原 APK"
+            else if (nativeMidBridge == null) status.text = "内置原生模块加载失败：请确认设备为 ARM64 且安装包完整"
         }
     }
 
@@ -105,13 +105,6 @@ class MainActivity : Activity() {
         panel.addView(account, params())
         panel.addView(password, params())
         panel.addView(code, params())
-        panel.addView(actionButton("导入已授权的车控助手 APK 模块") {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/vnd.android.package-archive"
-            }
-            startActivityForResult(intent, 7101)
-        }, params())
         panel.addView(actionButton("登录吉利账号（官方图形验证）") {
             val user = account.text.toString().trim()
             val secret = password.text.toString()
@@ -131,29 +124,6 @@ class MainActivity : Activity() {
     @Deprecated("Uses the platform document picker for compatibility with older Android builds")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 7101 && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            status.text = "正在导入并初始化授权模块…"
-            mainScope.launch {
-                val outcome = withContext(Dispatchers.IO) {
-                    runCatching {
-                        contentResolver.openInputStream(uri)?.use {
-                            NativeLibraryLoader.extractAndLoad(applicationContext, it)
-                        } ?: error("无法读取所选 APK")
-                        NativeMidBridgeClient().also { it.initialize(applicationContext) }
-                    }
-                }
-                outcome.onSuccess { client ->
-                    nativeMidBridge = client
-                    status.text = "原生中台模块已就绪，可以进行真实登录"
-                    showMessage("授权模块加载成功")
-                }.onFailure { error ->
-                    status.text = "模块初始化失败：${error.message ?: "未知错误"}"
-                    showMessage("模块初始化失败")
-                }
-            }
-            return
-        }
         if (requestCode != 7102) return
         if (resultCode != RESULT_OK) {
             val reason = data?.getStringExtra(GeelyCaptchaActivity.EXTRA_REASON) ?: "已取消验证"
