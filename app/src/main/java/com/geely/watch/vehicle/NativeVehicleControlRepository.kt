@@ -6,7 +6,7 @@ import com.geely.watch.nativebridge.NativeMidBridgeClient
 import org.json.JSONObject
 
 /**
- * Executes commands through the original MidBridge native command vocabulary recovered from the authorized APK.
+ * Uses command names and default values confirmed in the supplied APK UI; exact vehicle compatibility still requires testing.
  * Every action is still gated by MainActivity's explicit confirmation dialog.
  */
 class NativeVehicleControlRepository(
@@ -27,7 +27,7 @@ class NativeVehicleControlRepository(
                 VehicleCommand.LOCK -> Args("Lock")
                 VehicleCommand.UNLOCK -> Args("UnLock")
                 VehicleCommand.REMOTE_START -> Args("StartEngine")
-                VehicleCommand.AIR_CONDITIONING_ON -> Args("StartAirCondition", 22, 10)
+                VehicleCommand.AIR_CONDITIONING_ON -> Args("StartAirCondition", 24, 10)
                 VehicleCommand.AIR_CONDITIONING_OFF -> Args("StopAirCondition")
                 VehicleCommand.SEAT_HEATING_ON -> Args("OpenSeatPreheating", 5, 10, 2)
                 VehicleCommand.SEAT_HEATING_OFF -> Args("CloseSeatPreheating", 5)
