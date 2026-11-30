@@ -11,6 +11,9 @@
         android:label="吉利车控"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
+            android:name=".auth.GeelyCaptchaActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
