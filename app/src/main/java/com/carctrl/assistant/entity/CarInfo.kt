@@ -31,6 +31,11 @@ class CarInfo {
     @JvmField var doorOpenStatusPassenger: Int = 0
     @JvmField var doorOpenStatusPassengerRear: Int = 0
     @JvmField var sunroofOpenStatus: Int = 0
+    @JvmField var time: Boolean = false
+    @JvmField var tyreStatusDriver: Double = 0.0
+    @JvmField var tyreStatusDriverRear: Double = 0.0
+    @JvmField var tyreStatusPassenger: Double = 0.0
+    @JvmField var tyreStatusPassengerRear: Double = 0.0
     @JvmField var trunkOpenStatus: Int = 0
     @JvmField var winStatusDriver: Int = 0
     @JvmField var winStatusDriverRear: Int = 0
