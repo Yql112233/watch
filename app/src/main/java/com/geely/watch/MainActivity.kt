@@ -1,6 +1,7 @@
 package com.geely.watch
 
 import android.app.Activity
+import android.content.Intent
 import android.app.AlertDialog
 import android.os.Bundle
 import android.graphics.Color
@@ -18,6 +19,8 @@ import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import com.geely.watch.auth.AuthRepository
+import com.geely.watch.nativebridge.NativeLibraryLoader
+import com.carctrl.assistant.LibVehicleNative
 import com.geely.watch.auth.AuthResult
 import com.geely.watch.auth.UnavailableAuthRepository
 import com.geely.watch.security.TokenStore
@@ -85,6 +88,13 @@ class MainActivity : Activity() {
         panel.addView(account, params())
         panel.addView(password, params())
         panel.addView(code, params())
+        panel.addView(actionButton("导入已授权的车控助手 APK 模块") {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/vnd.android.package-archive"
+            }
+            startActivityForResult(intent, 7101)
+        }, params())
         panel.addView(actionButton("发送验证码") {
             val user = account.text.toString().trim()
             if (user.isBlank()) showMessage("请输入手机号或吉利账号")
@@ -111,6 +121,33 @@ class MainActivity : Activity() {
         root.addView(ScrollView(this).apply { addView(panel) }, match())
         setContentView(root)
         refreshMode()
+    }
+
+
+    @Deprecated("Uses the platform document picker for compatibility with older Android builds")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 7101 || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        status.text = "正在导入并初始化授权模块…"
+        mainScope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use {
+                        NativeLibraryLoader.extractAndLoad(applicationContext, it)
+                    } ?: error("无法读取所选 APK")
+                    LibVehicleNative().midInitialize(applicationContext)
+                }
+            }
+            if (outcome.isSuccess && outcome.getOrNull() == true) {
+                status.text = "原生模块已加载并完成初始化；登录流程仍需接线验证。"
+                showMessage("授权模块初始化成功")
+            } else {
+                val message = outcome.exceptionOrNull()?.message ?: "原生模块初始化未确认"
+                status.text = "模块初始化失败：$message"
+                showMessage("模块初始化失败")
+            }
+        }
     }
 
     private fun handleAuthResult(result: AuthResult) {
