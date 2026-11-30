@@ -2,7 +2,7 @@
 
 Galaxy Watch 6 Classic LTE / Wear OS standalone app.
 
-## Current implementation
+## Build variants\n- `watchDebug`: Wear OS round-screen package (`com.geely.watch.watch`).\n- `phoneDebug`: Android phone package (`com.geely.watch.phone`) with a separate rectangular vehicle cockpit.\n- Both variants share repositories, encrypted token storage, command capability gating, and the same mandatory second-confirmation dialog.\n\n## Current implementation
 - Chinese Wear OS login and vehicle-control UI.
 - Authentication, CAPTCHA, account-vehicle, and vehicle-control repository boundaries.
 - Android Keystore-backed token storage.
@@ -31,7 +31,7 @@ Do not enter real credentials into this prototype. No password, SMS code, access
 A verified, authorized mainland authentication and vehicle API contract is required, including challenge request/response formats, token exchange/refresh, vehicle authorization, command capability mapping, signing rules, and operation-result polling. Keep authentication, CAPTCHA, vehicle discovery, and vehicle control as separate repository implementations.
 
 ## Build
-GitHub Actions -> Android CI -> latest successful run -> artifact `watch-debug-apk`.
+GitHub Actions -> Android CI -> latest successful run -> artifact `geely-control-apks` (contains phone and watch APKs).
 
 
 ## Integration evidence
