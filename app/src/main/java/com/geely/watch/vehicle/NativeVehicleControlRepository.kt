@@ -121,12 +121,7 @@ class NativeVehicleControlRepository(
         VehicleOperationResult(VehicleOperationState.FAILED, "车控结果格式无法识别")
     }
 
-    private data class Args(val action: String, val a: Int = 0, val b: Int = 0, val c: Int = 0) {
-        operator fun component1() = action
-        operator fun component2() = a
-        operator fun component3() = b
-        operator fun component4() = c
-    }
+    private data class Args(val action: String, val a: Int = 0, val b: Int = 0, val c: Int = 0)
 
     private fun JSONObject.optIntOrNull(vararg keys: String): Int? {
         for (key in keys) if (has(key) && !isNull(key)) return optInt(key)
