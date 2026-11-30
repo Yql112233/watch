@@ -37,7 +37,9 @@ data class VehicleProfile(
     val displayName: String,
     val seriesCode: String?,
     /** Commands explicitly verified for this exact vehicle/API combination. */
-    val verifiedCommands: Set<VehicleCommand> = emptySet()
+    val verifiedCommands: Set<VehicleCommand> = emptySet(),
+    /** Full VIN is used only for the native vehicle-selection call. */
+    val vin: String? = null
 ) {
     fun supports(command: VehicleCommand): Boolean =
         command in verifiedCommands
