@@ -2,6 +2,7 @@ package com.geely.watch.nativebridge
 
 import android.content.Context
 import com.carctrl.assistant.LibVehicleNative
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.ConcurrentHashMap
