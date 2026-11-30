@@ -2,7 +2,7 @@ package com.geely.watch.nativebridge
 
 import android.content.Context
 import com.carctrl.assistant.LibVehicleNative
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.ConcurrentHashMap
@@ -26,7 +26,7 @@ class NativeMidBridgeClient(
 
     private val lock = Any()
     private val nextId = AtomicInteger(10_000)
-    private val pending = ConcurrentHashMap<Int, kotlin.coroutines.Continuation<Result>>()
+    private val pending = ConcurrentHashMap<Int, CancellableContinuation<Result>>()
     @Volatile private var initialized = false
     @Volatile private var callbackRegistered = false
 
