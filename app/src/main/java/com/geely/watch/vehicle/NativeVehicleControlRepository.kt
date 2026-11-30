@@ -2,7 +2,6 @@ package com.geely.watch.vehicle
 
 import com.carctrl.assistant.entity.CarInfo
 import com.carctrl.assistant.entity.RemoteControlResult
-import com.carctrl.assistant.entity.CarInfo
 import com.geely.watch.nativebridge.NativeMidBridgeClient
 import org.json.JSONObject
 
