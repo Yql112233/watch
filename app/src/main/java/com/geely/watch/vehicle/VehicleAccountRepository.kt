@@ -16,13 +16,16 @@ data class AccountVehicle(
     /** Masked VIN only; the full VIN must never appear in UI or logs. */
     val maskedVin: String? = null,
     /** Commands verified for this vehicle and this API contract only. */
-    val verifiedCommands: Set<VehicleCommand> = emptySet()
+    val verifiedCommands: Set<VehicleCommand> = emptySet(),
+    /** Full VIN retained only in memory for native vehicle selection; never display or log it. */
+    val vin: String = ""
 ) {
     fun toProfile(): VehicleProfile = VehicleProfile(
         vehicleId = vehicleId,
         displayName = displayName,
         seriesCode = seriesCode,
-        verifiedCommands = verifiedCommands
+        verifiedCommands = verifiedCommands,
+        vin = vin
     )
 }
 
