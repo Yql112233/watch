@@ -24,17 +24,18 @@ class NativeVehicleControlRepository(
         return try {
             check(client.selectVehicle(vin)) { "原生模块未能选中当前车辆，未发送车控请求" }
             val (action, a, b, c) = when (command) {
-                VehicleCommand.LOCK -> Args("lock")
-                VehicleCommand.UNLOCK -> Args("unlock")
-                VehicleCommand.REMOTE_START -> Args("engine_start")
-                VehicleCommand.AIR_CONDITIONING_ON -> Args("aircon_on", 22, 30)
-                VehicleCommand.AIR_CONDITIONING_OFF -> Args("aircon_off")
-                VehicleCommand.SEAT_HEATING_ON -> Args("seat_start", 0, 10, 1)
-                VehicleCommand.SEAT_HEATING_OFF -> Args("seat_stop", 0)
-                VehicleCommand.FIND_VEHICLE -> Args("find_car")
-                VehicleCommand.TRUNK_OPEN -> Args("trunk_open")
-                VehicleCommand.WINDOWS_CLOSE -> Args("window_close")
-                VehicleCommand.WINDOWS_VENT, VehicleCommand.WINDOWS_OPEN -> Args("window_open")
+                VehicleCommand.LOCK -> Args("Lock")
+                VehicleCommand.UNLOCK -> Args("UnLock")
+                VehicleCommand.REMOTE_START -> Args("StartEngine")
+                VehicleCommand.AIR_CONDITIONING_ON -> Args("StartAirCondition", 22, 30)
+                VehicleCommand.AIR_CONDITIONING_OFF -> Args("StopAirCondition")
+                VehicleCommand.SEAT_HEATING_ON -> Args("OpenSeatPreheating", 0, 10, 1)
+                VehicleCommand.SEAT_HEATING_OFF -> Args("CloseSeatPreheating", 0)
+                VehicleCommand.FIND_VEHICLE -> Args("FindCar")
+                VehicleCommand.TRUNK_OPEN -> Args("OpenTrunk")
+                VehicleCommand.WINDOWS_CLOSE -> Args("CloseWindow")
+                VehicleCommand.WINDOWS_VENT -> Args("Ventilate")
+                VehicleCommand.WINDOWS_OPEN -> Args("OpenWindow")
                 VehicleCommand.QUERY_STATUS ->
                     return queryStatus(profile, accessToken)
             }
