@@ -20,7 +20,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import com.geely.watch.auth.AuthRepository
 import com.geely.watch.nativebridge.NativeLibraryLoader
-import com.carctrl.assistant.LibVehicleNative
+import com.geely.watch.nativebridge.NativeMidBridgeClient
+import com.geely.watch.auth.GeelyCaptchaActivity
 import com.geely.watch.auth.AuthResult
 import com.geely.watch.auth.UnavailableAuthRepository
 import com.geely.watch.security.TokenStore
@@ -52,12 +53,33 @@ class MainActivity : Activity() {
     private lateinit var code: EditText
     private lateinit var status: TextView
     private lateinit var vehicleContent: LinearLayout
-    private var smsMode = false
+    @Volatile private var nativeMidBridge: NativeMidBridgeClient? = null
+    private var pendingLoginAccount = ""
+    private var pendingLoginPassword = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val hasSavedSession = runCatching { !tokenStore.readAccessToken().isNullOrBlank() }.getOrDefault(false)
-        if (hasSavedSession) showVehicleHome() else showLogin()
+        showLogin()
+        mainScope.launch {
+            val restored = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (!NativeLibraryLoader.loadExisting(applicationContext)) return@runCatching false
+                    val client = NativeMidBridgeClient().also { it.initialize(applicationContext) }
+                    nativeMidBridge = client
+                    val savedSession = tokenStore.readAccessToken().orEmpty()
+                    if (savedSession.isBlank()) return@runCatching false
+                    client.restoreSession(savedSession)
+                    var plan = JSONObject(client.plan())
+                    if (plan.optString("step") == "renew") {
+                        client.renew()
+                        plan = JSONObject(client.plan())
+                    }
+                    plan.optString("step") == "use"
+                }.getOrDefault(false)
+            }
+            if (restored && !isFinishing && !isDestroyed) showVehicleHome()
+            else if (nativeMidBridge == null) status.text = "请先导入已授权的车控助手 APK 模块"
+        }
     }
 
     override fun onDestroy() {
@@ -74,12 +96,7 @@ class MainActivity : Activity() {
         }
         panel.addView(label("吉利车控", 23f, white), params())
         panel.addView(label(if (isWatchDevice()) "Wear OS 独立登录" else "Android 手机独立登录", 12f, Color.LTGRAY), params())
-        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        modes.addView(actionButton("账号密码登录") { smsMode = false; refreshMode() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        modes.addView(actionButton("短信验证码登录") { smsMode = true; refreshMode() },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        panel.addView(modes, params())
+        panel.addView(label("吉利账号密码 + 官方图形验证", 12f, Color.LTGRAY), params())
         account = editField("手机号 / 吉利账号", InputType.TYPE_CLASS_TEXT)
         password = editField("密码", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
             transformationMethod = PasswordTransformationMethod.getInstance()
@@ -95,29 +112,16 @@ class MainActivity : Activity() {
             }
             startActivityForResult(intent, 7101)
         }, params())
-        panel.addView(actionButton("发送验证码") {
+        panel.addView(actionButton("登录吉利账号（官方图形验证）") {
             val user = account.text.toString().trim()
+            val secret = password.text.toString()
             if (user.isBlank()) showMessage("请输入手机号或吉利账号")
-            else handleAuthResult(authRepository.requestSmsCode(user))
-        }, params())
-        panel.addView(actionButton("登录吉利账号") {
-            val user = account.text.toString().trim()
-            if (user.isBlank()) showMessage("请输入手机号或吉利账号")
-            else if (smsMode && code.text.isNullOrBlank()) showMessage("请输入短信验证码")
-            else if (!smsMode && password.text.isNullOrBlank()) showMessage("请输入密码")
-            else if (smsMode) {
-                val secret = code.text.toString().toCharArray()
-                try { handleAuthResult(authRepository.loginWithSmsCode(user, secret)) }
-                finally { secret.fill('\u0000'); code.text.clear() }
-            } else {
-                val secret = password.text.toString().toCharArray()
-                try { handleAuthResult(authRepository.loginWithPassword(user, secret)) }
-                finally { secret.fill('\u0000'); password.text.clear() }
-            }
+            else if (secret.isBlank()) showMessage("请输入密码")
+            else startNativeLogin(user, secret)
         }, params())
         status = label("", 11f, Color.LTGRAY)
         panel.addView(status, params())
-        panel.addView(label("大陆版认证与点选图形验证尚未接入。当前登录按钮不会发送账号信息；请勿输入真实密码或验证码。需要验证过的认证及验证码协议才能启用登录。", 10f, Color.LTGRAY), params())
+        panel.addView(label("使用原车控助手中台原生认证模块；验证码由吉利 GT4 页面真实展示，需本人完成。账号密码仅在本次登录时使用，不写入本地。", 10f, Color.LTGRAY), params())
         root.addView(ScrollView(this).apply { addView(panel) }, match())
         setContentView(root)
         refreshMode()
@@ -127,26 +131,112 @@ class MainActivity : Activity() {
     @Deprecated("Uses the platform document picker for compatibility with older Android builds")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != 7101 || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
-        status.text = "正在导入并初始化授权模块…"
+        if (requestCode == 7101 && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            status.text = "正在导入并初始化授权模块…"
+            mainScope.launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    runCatching {
+                        contentResolver.openInputStream(uri)?.use {
+                            NativeLibraryLoader.extractAndLoad(applicationContext, it)
+                        } ?: error("无法读取所选 APK")
+                        NativeMidBridgeClient().also { it.initialize(applicationContext) }
+                    }
+                }
+                outcome.onSuccess { client ->
+                    nativeMidBridge = client
+                    status.text = "原生中台模块已就绪，可以进行真实登录"
+                    showMessage("授权模块加载成功")
+                }.onFailure { error ->
+                    status.text = "模块初始化失败：${error.message ?: "未知错误"}"
+                    showMessage("模块初始化失败")
+                }
+            }
+            return
+        }
+        if (requestCode != 7102) return
+        if (resultCode != RESULT_OK) {
+            val reason = data?.getStringExtra(GeelyCaptchaActivity.EXTRA_REASON) ?: "已取消验证"
+            status.text = reason
+            showMessage(reason)
+            pendingLoginPassword = ""
+            return
+        }
+        val payload = data?.getStringExtra(GeelyCaptchaActivity.EXTRA_CAPTCHA).orEmpty()
+        val client = nativeMidBridge
+        val user = pendingLoginAccount
+        val secret = pendingLoginPassword
+        pendingLoginPassword = ""
+        password.setText("")
+        if (client == null || payload.isBlank() || user.isBlank() || secret.isBlank()) {
+            showMessage("验证码或登录信息不完整，请重新操作")
+            return
+        }
+        status.text = "正在向吉利中台提交验证码并登录…"
         mainScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching {
-                    contentResolver.openInputStream(uri)?.use {
-                        NativeLibraryLoader.extractAndLoad(applicationContext, it)
-                    } ?: error("无法读取所选 APK")
-                    LibVehicleNative().midInitialize(applicationContext)
+                    val verify = client.validateCaptcha(payload)
+                    val verifyJson = JSONObject(verify.value?.toString() ?: "{}")
+                    if (!verifyJson.optBoolean("ok", false)) {
+                        error(verifyJson.optString("message").ifBlank { "吉利图形验证未通过" })
+                    }
+                    val certifyId = verifyJson.optString("certifyId").trim()
+                    check(certifyId.isNotBlank()) { "验证码未返回 certifyId" }
+                    client.login(user, secret, certifyId)
+                    val session = client.sessionText().trim()
+                    check(session.isNotBlank()) { "登录回调未建立有效会话" }
+                    var plan = JSONObject(client.plan())
+                    if (plan.optString("step") == "renew") {
+                        client.renew()
+                        plan = JSONObject(client.plan())
+                    }
+                    check(plan.optString("step") == "use") {
+                        plan.optString("why").ifBlank { "吉利中台尚未确认登录会话" }
+                    }
+                    tokenStore.save(session, null)
+                    true
                 }
             }
+            pendingLoginAccount = ""
             if (outcome.isSuccess && outcome.getOrNull() == true) {
-                status.text = "原生模块已加载并完成初始化；登录流程仍需接线验证。"
-                showMessage("授权模块初始化成功")
+                status.text = "吉利账号登录成功，会话已加密保存"
+                showMessage("吉利账号登录成功")
+                showVehicleHome()
             } else {
-                val message = outcome.exceptionOrNull()?.message ?: "原生模块初始化未确认"
-                status.text = "模块初始化失败：$message"
-                showMessage("模块初始化失败")
+                val message = outcome.exceptionOrNull()?.message ?: "登录未成功"
+                status.text = "登录失败：$message"
+                showMessage("登录失败：$message")
             }
+        }
+    }
+
+    private fun startNativeLogin(user: String, secret: String) {
+        val client = nativeMidBridge
+        if (client == null) {
+            showMessage("请先导入并初始化车控助手 APK 模块")
+            return
+        }
+        pendingLoginAccount = user
+        pendingLoginPassword = secret
+        password.setText("")
+        status.text = "正在获取吉利 GT4 验证码…"
+        mainScope.launch {
+            val url = withContext(Dispatchers.IO) {
+                runCatching { client.captchaUrl("") }
+            }
+            val captchaUrl = url.getOrNull()
+            if (captchaUrl.isNullOrBlank()) {
+                pendingLoginPassword = ""
+                status.text = "获取吉利验证码地址失败：${url.exceptionOrNull()?.message ?: "无返回地址"}"
+                showMessage("获取验证码地址失败")
+                return@launch
+            }
+            startActivityForResult(
+                Intent(this@MainActivity, GeelyCaptchaActivity::class.java)
+                    .putExtra(GeelyCaptchaActivity.EXTRA_URL, captchaUrl),
+                7102
+            )
         }
     }
 
@@ -390,9 +480,9 @@ class MainActivity : Activity() {
     }
 
     private fun refreshMode() {
-        password.visibility = if (smsMode) View.GONE else View.VISIBLE
-        code.visibility = if (smsMode) View.VISIBLE else View.GONE
-        status.text = if (smsMode) "短信登录模式" else "账号密码登录模式"
+        password.visibility = View.VISIBLE
+        code.visibility = View.GONE
+        status.text = if (nativeMidBridge == null) "请先导入授权模块" else "账号密码登录模式"
     }
 
     private fun editField(hintText: String, type: Int) = EditText(this).apply {
