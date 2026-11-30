@@ -51,5 +51,18 @@ object NativeLibraryLoader {
         loaded = true
     }
 
+    @Synchronized
+    fun loadExisting(context: Context): Boolean {
+        if (loaded) return true
+        val library = File(context.noBackupFilesDir, "native/libvehicle_native.so")
+        if (!library.isFile || library.length() <= 0L) return false
+        check(Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }) {
+            "当前设备不是 ARM64，源模块只包含 arm64-v8a"
+        }
+        System.load(library.absolutePath)
+        loaded = true
+        return true
+    }
+
     fun isLoaded(): Boolean = loaded
 }
