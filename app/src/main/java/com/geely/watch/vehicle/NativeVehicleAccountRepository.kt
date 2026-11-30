@@ -26,7 +26,7 @@ class NativeVehicleAccountRepository(
                     if (vin.isBlank() || id.isBlank()) continue
                     val name = first(item, "displayName", "vehicleName", "name")
                         .ifBlank { "吉利车辆" }
-                    val series = first(item, "seriesCode", "vehicleSeries").ifBlank { null }
+                    val series = first(item, "seriesCode", "vehicleSeries").takeIf { it.isNotBlank() }
                     add(
                         AccountVehicle(
                             vehicleId = id,
